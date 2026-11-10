@@ -28,3 +28,15 @@ export function fmtClock(timestamp: number, now: number = Date.now()): string {
 	if (d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate()) return time;
 	return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+
+/**
+ * Wall clock of a message. Seconds are what tells two replies of the same turn apart, so they are always shown;
+ * the date only earns its space on an error, where the question is "when did this fail in the day".
+ */
+export function clockOf(ts: number | undefined, withDate = false): string {
+	if (ts == null) return "";
+	const d = new Date(ts);
+	const p = (n: number) => String(n).padStart(2, "0");
+	const clock = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+	return withDate ? `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${clock}` : clock;
+}
