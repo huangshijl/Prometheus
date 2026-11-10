@@ -12,7 +12,7 @@ import { formatSize } from "../lib/attachments.ts";
 import { haptic } from "../lib/haptics.ts";
 import { summarizeTools } from "../lib/toolSummary.ts";
 import { editedPaths } from "../lib/editedPaths.ts";
-import { cacheRate, fmtClock, fmtPercent, fmtTokens } from "../lib/format.ts";
+import { cacheRate, clockOf, fmtClock, fmtPercent, fmtTokens } from "../lib/format.ts";
 import { speedTracker } from "../lib/speed.ts";
 import { defineMessages, useT } from "../lib/i18n.ts";
 import { toolNote } from "../lib/toolNote.ts";
@@ -810,7 +810,11 @@ function AssistantBlock({
 			{/* Also while the model thinks out of sight (the calm view hides thinking), so the reply never sits there unchanged. */}
 			{showsPondering(message.content, live, detailed) && !groupSaysThinking && <Pondering />}
 			{errorBox && (
-				<div className="rounded-lg border border-rose-400/25 bg-rose-400/8 px-3 py-2 min-w-0 text-sm break-words whitespace-pre-wrap text-rose-400 [overflow-wrap:anywhere]">{message.errorMessage}</div>
+				<div className="rounded-lg border border-rose-400/25 bg-rose-400/8 px-3 py-2 min-w-0 text-sm break-words whitespace-pre-wrap text-rose-400 [overflow-wrap:anywhere]">
+					{message.errorMessage}
+					{/* When the request failed, in the corner where a reader looks for the timestamp of an event. */}
+					<div className="mt-1 text-right font-mono text-[10.5px] text-rose-400/55">{clockOf(message.timestamp, true)}</div>
+				</div>
 			)}
 			{stopped && <div className="text-xs text-ink-500">{t("aborted")}</div>}
 		</div>
@@ -1073,6 +1077,7 @@ const UserTurn = memo(function UserTurn({ message, index, editing, streaming, fr
 			<div className="flex justify-end">
 				{editing ? <UserEditor index={index} initial={text} files={attachedFiles} skillRaw={skill?.raw} onClose={() => onEditAt(null)} /> : <UserBubble text={text} images={userImages(message)} files={attachedFiles} skill={skill?.name} />}
 			</div>
+			{!editing && <div className="mt-1 flex justify-end pr-1.5 font-mono text-[10.5px] text-ink-600">{clockOf(message.timestamp, true)}</div>}
 			{!editing && <Actions index={index} text={text} canRetry={!streaming} align="end" onEdit={() => onEditAt(index)} />}
 		</div>
 	);
