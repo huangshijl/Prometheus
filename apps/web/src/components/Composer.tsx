@@ -1,5 +1,5 @@
-import { createPortal } from "react-dom";
 import clsx from "clsx";
+import { createPortal } from "react-dom";
 import { sessionSpace } from "../lib/spaces.ts";
 import { ArrowUp, Brain, Check, ChevronDown, CornerDownRight, File as FileIcon, FileText, Folder as FolderIcon, ListEnd, Maximize2, Pencil, Plus, Search, Square, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +20,7 @@ import { BACK_LAYER, useBackLayer } from "../lib/back.ts";
 import { useIsMobile, useVisualViewport } from "../lib/viewport.ts";
 import { ComposerSheet, isSheetSendChord } from "./ComposerSheet.tsx";
 import { ContextMeter } from "./ContextMeter.tsx";
+import { FloatingMenu } from "./FloatingMenu.tsx";
 import { ModePicker } from "./ModePicker.tsx";
 import { RunSettings } from "./RunSettings.tsx";
 import { RuntimeMenu } from "./RuntimeMenu.tsx";
@@ -264,7 +265,7 @@ function ModelPicker({ end = false }: { end?: boolean }) {
 	const effortLit = (effortList as ThinkingLevel[]).indexOf(effortLevel) + 1;
 
 	return (
-		<div ref={ref} className="min-w-0 max-w-full md:relative md:max-w-80">
+		<div ref={ref} className="relative min-w-0 max-w-full md:max-w-80">
 			<button
 				type="button"
 				disabled={locked}
@@ -281,7 +282,7 @@ ${current.provider}/${current.id}` : undefined}
 				{!end && <ChevronDown className="size-3 shrink-0 opacity-60" />}
 			</button>
 			{open && (
-				<div className={`absolute bottom-full left-3 right-3 z-40 mb-2 ${end ? "md:right-0 md:left-auto" : "md:left-0 md:right-auto"} md:w-[26rem] animate-rise overflow-hidden rounded-xl border border-ink-700 bg-pop sheen`}>
+				<FloatingMenu anchor={ref} width={416} align={end ? "end" : "start"} onClose={() => setOpen(false)} className="rounded-xl border-ink-700">
 					<div className="flex items-center gap-2 border-b hairline px-3">
 						<Search className="size-3.5 text-ink-500" />
 						<input autoFocus={!isTouchPrimary()} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchModel")} className="w-full bg-transparent py-2.5 text-sm focus:outline-none" />
@@ -382,7 +383,7 @@ ${m.provider}/${m.id}`}
 					<div className="border-t hairline px-4 pt-3 pb-3.5">
 						<EffortSlider />
 					</div>
-				</div>
+				</FloatingMenu>
 			)}
 		</div>
 	);
@@ -559,7 +560,7 @@ function EffortPicker() {
 	const lit = steps.indexOf(level) + 1;
 
 	return (
-		<div ref={ref} className="shrink-0 md:relative">
+		<div ref={ref} className="relative shrink-0">
 			<button
 				type="button"
 				disabled={locked}
@@ -572,9 +573,9 @@ function EffortPicker() {
 				<span className="@max-[40rem]:hidden">{t(level)}</span>
 			</button>
 			{open && (
-				<div className="absolute bottom-full left-3 right-3 z-40 mb-2 md:right-0 md:left-auto md:w-80 animate-rise rounded-xl border border-ink-700 bg-pop px-4 pt-3.5 pb-3 sheen">
+				<FloatingMenu anchor={ref} width={320} align="end" onClose={() => setOpen(false)} className="rounded-xl border-ink-700 px-4 pt-3.5 pb-3">
 					<EffortSlider />
-				</div>
+				</FloatingMenu>
 			)}
 		</div>
 	);

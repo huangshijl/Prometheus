@@ -5,6 +5,7 @@ import { defineMessages, useT } from "../lib/i18n.ts";
 import { useSharedGrant } from "../lib/remotes.ts";
 import { modesFor } from "../lib/share.ts";
 import { setPermissionMode, useStore } from "../lib/store.ts";
+import { FloatingMenu } from "./FloatingMenu.tsx";
 import { usePopover } from "./TitleBar.tsx";
 
 const M = defineMessages({
@@ -73,7 +74,7 @@ export function PermissionPicker({ end = false }: { end?: boolean }) {
 	const Icon = ICONS[mode];
 
 	return (
-		<div ref={ref} className="shrink-0 md:relative">
+		<div ref={ref} className="relative shrink-0">
 			<button
 				type="button"
 				disabled={locked}
@@ -86,7 +87,7 @@ export function PermissionPicker({ end = false }: { end?: boolean }) {
 				{!locked && !end && <ChevronDown className="size-3 shrink-0 opacity-60" />}
 			</button>
 			{open && (
-				<div className={`absolute bottom-full left-3 right-3 z-40 mb-2 ${end ? "md:right-0 md:left-auto" : "md:left-0 md:right-auto"} md:w-80 animate-rise overflow-hidden rounded-xl border border-ink-700 bg-pop sheen`}>
+				<FloatingMenu anchor={ref} width={320} align={end ? "end" : "start"} onClose={() => setOpen(false)} className="rounded-xl border-ink-700">
 					<div className="flex items-baseline justify-between px-3.5 pt-3 pb-1.5">
 						<span className="text-sm font-medium text-ink-100">{t("title")}</span>
 						<span className="font-mono text-xs text-ink-500">{t("hint")}</span>
@@ -115,7 +116,7 @@ export function PermissionPicker({ end = false }: { end?: boolean }) {
 							);
 						})}
 					</div>
-				</div>
+				</FloatingMenu>
 			)}
 		</div>
 	);
