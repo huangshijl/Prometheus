@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { ArrowUp, BarChart3, ChevronLeft, Blocks, Bug, Boxes, Bot, Info, Cable, Check, FolderOpen, Globe, Laptop, Layers, Mic, Moon, Network, Package, Palette, PawPrint, MessageCircle, MessagesSquare, Plug, Server, Share2, Shield, Sparkles, Sun, SlidersHorizontal, Terminal, UserRound } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, TouchEvent as ReactTouchEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isAndroid, isDesktopShell, isTauri, loadMode } from "../lib/backend.ts";
 import { defineMessages, useT } from "../lib/i18n.ts";
@@ -1117,6 +1117,41 @@ export function SettingsView() {
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
 	}, []);
+
+	/** 可见标签的先后顺序，左右滑动按这个顺序走，跳过的标签（插件未启用）不占位置。 */
+	const order = groups.flatMap((g) => g.items.map((x) => x.id));
+	const touchStart = useRef<{ x: number; y: number; at: number } | null>(null);
+
+	/** 触屏上左右滑动切标签；输入框里选字、横向可滚动的表格或代码块里滑动都不算。 */
+	const onTouchStart = (e: ReactTouchEvent<HTMLDivElement>) => {
+		touchStart.current = null;
+		if (!window.matchMedia?.("(pointer: coarse)").matches) return;
+		if (e.touches.length !== 1) return;
+		const el = e.target as HTMLElement | null;
+		if (!el || el.closest("input, textarea, select, [contenteditable='true']")) return;
+		for (let p: HTMLElement | null = el; p && p !== (e.currentTarget as HTMLElement); p = p.parentElement) {
+			if (p.scrollWidth > p.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(p).overflowX)) return;
+		}
+		const first = e.touches[0];
+		if (first) touchStart.current = { x: first.clientX, y: first.clientY, at: Date.now() };
+	};
+
+	const onTouchEnd = (e: ReactTouchEvent<HTMLDivElement>) => {
+		const start = touchStart.current;
+		touchStart.current = null;
+		if (!start) return;
+		const last = e.changedTouches[0];
+		if (!last) return;
+		const dx = last.clientX - start.x;
+		const dy = last.clientY - start.y;
+		// 划过 60px、明显是横向、且不是慢慢拖出来的，才算切页。
+		if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.2 || Date.now() - start.at > 700) return;
+		const i = order.indexOf(tab);
+		if (i < 0) return;
+		const next = dx < 0 ? order[i + 1] : order[i - 1];
+		if (next) openSettings(next);
+	};
+
 	return (
 		<div className="@container flex min-h-0 flex-1 flex-col overflow-hidden bg-ink-950">
 			<div className="flex shrink-0 items-center gap-2 border-b hairline px-3 py-2 text-sm">
@@ -1153,7 +1188,7 @@ export function SettingsView() {
 			</nav>
 			<Coachmark id="tabGateways" side="right" />
 			<Coachmark id="tabVoice" side="right" />
-			<div className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+			<div className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
 				{tab === "general" && <GeneralSettings />}
 				{tab === "appearance" && <AppearanceSettings />}
 				{tab === "chat" && <ChatSettings />}
