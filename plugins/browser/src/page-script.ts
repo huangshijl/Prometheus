@@ -34,6 +34,22 @@ export const PAGE_SCRIPT = `(() => {
 		});
 	}, { capture: true, passive: true });
 
+	// Headless Chromium cannot ask the shell for a keyboard. Tapping a link, a button or blank space must not open
+	// the phone's keyboard, so the page reports when a text field takes or loses focus and the shell follows that.
+	const editableOf = (el) => {
+		if (!(el instanceof Element)) return false;
+		const t = el.closest("input,textarea,[contenteditable=''],[contenteditable=true]");
+		if (!t) return false;
+		if (t instanceof HTMLInputElement) return !["checkbox", "radio", "button", "submit", "reset", "file", "range", "color", "hidden"].includes(t.type);
+		if (t instanceof HTMLTextAreaElement) return true;
+		return t.isContentEditable;
+	};
+	document.addEventListener("focusin", (e) => send({ t: "edit", v: editableOf(e.target) }), true);
+	document.addEventListener("focusout", () => {
+		// The next focus target is only known after this event: report on the next task.
+		setTimeout(() => send({ t: "edit", v: editableOf(document.activeElement) }), 0);
+	}, true);
+
 	document.addEventListener("mousedown", (e) => {
 		const s = e.target instanceof Element ? e.target.closest("select") : null;
 		if (!s || s.multiple || s.size > 1 || s.disabled || e.button !== 0) return;

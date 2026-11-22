@@ -233,6 +233,9 @@ export class Tab {
 			case "cursor":
 				if (typeof m.v === "string") this.host.view({ k: "cursor", tab: this.id, cursor: m.v.slice(0, 64) });
 				return;
+			case "edit":
+				this.host.view({ k: "editing", tab: this.id, on: m.v === true });
+				return;
 			case "select":
 				if (!Array.isArray(m.options)) return;
 				this.host.view({

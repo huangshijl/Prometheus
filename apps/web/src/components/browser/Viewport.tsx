@@ -170,6 +170,19 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport({ ta
 					case "copy":
 						void copyToClipboard(msg.text).catch(() => {});
 						return;
+					case "editing":
+						// The page took (or left) a text field: follow it with the hidden textarea, which is what the
+						// phone's keyboard and IME are attached to.
+						if (msg.on) {
+							keyboard.current = true;
+							typing.current?.focus({ preventScroll: true });
+						} else if (keyboard.current) {
+							keyboard.current = false;
+							typing.current?.blur();
+							const r = wrap.current?.getBoundingClientRect();
+							if (r) onResize(Math.floor(r.width), Math.floor(r.height), Math.min(window.devicePixelRatio || 1, 3));
+						}
+						return;
 					case "pointer": {
 						const p = toContainer(msg.x, msg.y);
 						const id = Date.now() + Math.random();
@@ -200,6 +213,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport({ ta
 			c.height = Math.max(1, Math.round(r.height * dpr));
 			paint();
 			clearTimeout(timer);
+			// A keyboard sliding up shrinks the panel for a few frames. Resizing the page for that made the picture
+			// scale and flash; the page keeps its size until the keyboard closes (see the "editing" message).
+			if (keyboard.current) return;
 			timer = window.setTimeout(() => onResize(Math.floor(r.width), Math.floor(r.height), dpr), 120);
 		});
 		ro.observe(el);
@@ -240,15 +256,20 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport({ ta
 		return () => c.removeEventListener("wheel", onWheel);
 	});
 
+	/** The phone's keyboard is up for a text field on the page: the panel keeps its size until it closes. */
+	const keyboard = useRef(false);
+
 	const onPointerDown = (e: React.PointerEvent) => {
 		setMenu(null);
 		setSelect(null);
 		const p = pagePoint(e.clientX, e.clientY);
 		const r = wrap.current?.getBoundingClientRect();
 		if (r) setCaret({ x: e.clientX - r.left, y: e.clientY - r.top });
-		// Keyboard input goes through the hidden textarea; keep the focus there rather than on the canvas.
+		// Keyboard input goes through the hidden textarea. A finger does not grab it on every tap: that opened the
+		// phone's keyboard over links and blank space too, and the resize it caused flashed the picture. The page
+		// reports when a text field has focus ("editing"), and only then is the keyboard held here.
 		e.preventDefault();
-		typing.current?.focus({ preventScroll: true });
+		if (e.pointerType !== "touch") typing.current?.focus({ preventScroll: true });
 		if (e.pointerType === "touch" && touchMode) {
 			canvas.current?.setPointerCapture(e.pointerId);
 			const used = new Set([...fingers.current.values()].map((f) => f.slot));
@@ -354,7 +375,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport({ ta
 	const close = () => {
 		setMenu(null);
 		setSelect(null);
-		typing.current?.focus({ preventScroll: true });
+		if (!touchMode) typing.current?.focus({ preventScroll: true });
 	};
 
 	return (

@@ -60,6 +60,8 @@ export interface Viewport {
 export interface BrowserState {
 	status: "stopped" | "starting" | "running" | "error";
 	error?: string;
+	/** While starting: the step it is on, so a slow phone start is not a blank spinner. */
+	stage?: string;
 	mode: BrowserMode;
 	browser?: { kind: string; path: string; product: string };
 	/** No usable browser was found; the UI offers to download one. */
@@ -98,7 +100,9 @@ export type ViewMessage =
 	| { k: "select"; tab: string; x: number; y: number; rect: [number, number, number, number]; options: { label: string; value: string; disabled: boolean; selected: boolean; group?: string }[] }
 	| { k: "menu"; tab: string; x: number; y: number; link?: string; image?: string; selection?: string; editable: boolean }
 	| { k: "copy"; tab: string; text: string }
-	| { k: "pointer"; tab: string; x: number; y: number; op: string };
+	| { k: "pointer"; tab: string; x: number; y: number; op: string }
+	/** The page's focused element can take text; false when a tap landed on a link, a button or blank space. */
+	| { k: "editing"; tab: string; on: boolean };
 
 /** Mirror of plugins/browser/src/settings.ts. */
 export interface BrowserSettings {
