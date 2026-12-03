@@ -606,7 +606,7 @@ export interface HostSettings {
 	autoCompaction: boolean;
 	/** PI's own retry loop for a failed model call (shared with the TUI through PI's settings.json). Older servers omit it. */
 	retryEnabled?: boolean;
-	/** Whether Prometheus resends a failed model call about once a second until it goes through. Off when unset. Older servers omit it. */
+	/** Whether Bambao resends a failed model call about once a second until it goes through. Off when unset. Older servers omit it. */
 	retryExtension?: boolean;
 	/** Base interval of the app's own retry loop, in ms. The default applies when unset. Older servers omit it. */
 	retryIntervalMs?: number;

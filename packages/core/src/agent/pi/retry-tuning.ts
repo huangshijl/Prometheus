@@ -1,6 +1,6 @@
 // Retry pacing for the app's own retry loop (api-error-retry.ts).
 //
-// The numbers come from Prometheus' own config.json, edited on the settings page: a base interval that never drops
+// The numbers come from Bambao's own config.json, edited on the settings page: a base interval that never drops
 // below half a second, plus a one-sided jitter, so 1000 ms with 20% waits 1000..1200 ms and nothing ever shortens the
 // wait. PI's settings.json is deliberately not read here: it carries only the on/off switch for PI's built-in retry.
 import {
@@ -10,7 +10,7 @@ import {
 	MAX_RETRY_JITTER_PERCENT,
 	MIN_RETRY_INTERVAL_MS,
 	MIN_RETRY_JITTER_PERCENT,
-} from "@prometheus/protocol";
+} from "@bambao/protocol";
 
 /** How long to wait before resending, and how much longer the wait may randomly become. */
 export interface RetryTuning {

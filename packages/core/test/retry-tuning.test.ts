@@ -1,5 +1,5 @@
 // Retry pacing: the one-sided jitter that made "1000 ms + 20%" mean 1000..1200 ms rather than 800..1200, plus the
-// clamps that keep a hand-typed value usable. The numbers live in Prometheus' config, never in PI's settings.json.
+// clamps that keep a hand-typed value usable. The numbers live in Bambao's config, never in PI's settings.json.
 import { describe, expect, it } from "vitest";
 import { clampRetryInterval, clampRetryJitter, retryDelayMs } from "../src/agent/pi/retry-tuning.ts";
 

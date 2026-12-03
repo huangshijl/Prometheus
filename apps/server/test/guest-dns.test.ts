@@ -7,7 +7,7 @@ import { syncGuestResolv } from "../src/guest-dns.ts";
 const made: string[] = [];
 
 async function fixture(): Promise<{ rootfs: string; dns: string }> {
-	const dir = await mkdtemp(join(tmpdir(), "prometheus-dns-"));
+	const dir = await mkdtemp(join(tmpdir(), "bambao-dns-"));
 	made.push(dir);
 	const rootfs = join(dir, "rootfs");
 	await mkdir(join(rootfs, "etc"), { recursive: true });

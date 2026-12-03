@@ -230,7 +230,7 @@ function listNames(dir: string, depth = 2): string[] {
 
 /** Where a guest-side copy of the profile could be: PRoot creates host paths inside the rootfs. */
 function portFileMirrors(profileDir: string): string[] {
-	const rootfs = process.env.PROMETHEUS_ROOTFS;
+	const rootfs = process.env.BAMBAO_ROOTFS;
 	if (!rootfs) return [];
 	const rel = profileDir.replace(/^\/+/, "");
 	const variants = new Set([rel]);
