@@ -1,5 +1,5 @@
 // Android local mode: the browser and the other PRoot guests cannot see the phone's network themselves. The app
-// publishes the current gateway and resolvers to `PROMETHEUS_DNS_FILE` (see MainActivity's writeGuestDns), and the
+// publishes the current gateway and resolvers to `BAMBAO_DNS_FILE` (see MainActivity's writeGuestDns), and the
 // `guestrun` shim writes them into the rootfs' /etc/resolv.conf — but only when it starts a command. The built-in
 // browser is one long-lived process: after a Wi-Fi ⇄ mobile-data switch it kept resolving against the old servers
 // until the app was restarted. Chromium re-reads /etc/resolv.conf when the file changes, so following the phone's
@@ -19,7 +19,7 @@ function currentServers(file: string): string[] {
 }
 
 /** One sync pass; exported for the test. Returns true when /etc/resolv.conf changed. */
-export function syncGuestResolv(rootfs = process.env.PROMETHEUS_ROOTFS, dnsFile = process.env.PROMETHEUS_DNS_FILE): boolean {
+export function syncGuestResolv(rootfs = process.env.BAMBAO_ROOTFS, dnsFile = process.env.BAMBAO_DNS_FILE): boolean {
 	if (!rootfs || !dnsFile) return false;
 	let servers: string[];
 	try {
@@ -53,7 +53,7 @@ export function syncGuestResolv(rootfs = process.env.PROMETHEUS_ROOTFS, dnsFile 
  * written with truncate+write, so stat polling is enough and does not depend on inotify inside app storage.
  */
 export function watchGuestDns(): void {
-	const { PROMETHEUS_ROOTFS: rootfs, PROMETHEUS_DNS_FILE: dnsFile } = process.env;
+	const { BAMBAO_ROOTFS: rootfs, BAMBAO_DNS_FILE: dnsFile } = process.env;
 	if (!rootfs || !dnsFile) return;
 	// The file may not exist yet (the server can start before MainActivity writes it); watchFile reports it appearing.
 	syncGuestResolv(rootfs, dnsFile);

@@ -84,7 +84,14 @@ pub fn workspace_dir(data_dir: &Path) -> PathBuf {
         .filter(|p| p.is_dir())
         .or_else(|| fs::canonicalize("/sdcard").ok())
         .unwrap_or_else(|| PathBuf::from("/storage/emulated/0"));
-    let shared = external.join("Prometheus");
+    let shared = external.join("Bambao");
+    // The folder was named after the old product name before 0.39; move it instead of starting with an empty workspace.
+    if !shared.exists() {
+        let legacy = external.join("Prometheus");
+        if legacy.is_dir() {
+            let _ = fs::rename(&legacy, &shared);
+        }
+    }
     if fs::create_dir_all(&shared).is_ok() {
         let probe = shared.join(".write-test");
         if fs::write(&probe, b"").is_ok() {

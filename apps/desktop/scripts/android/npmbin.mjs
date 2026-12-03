@@ -3,16 +3,16 @@
 // npm installs commands into `<prefix>/bin` as scripts that begin with `#!/usr/bin/env node`. Android has no
 // /usr/bin/env, and it refuses to execute files outside the native-library directory, so those scripts cannot run.
 // This resolves a command name to the JavaScript file behind it and runs that with the same Node instead.
-// `--sync` gives every installed command a link (in PROMETHEUS_NPM_GLOBAL_BIN) to the `npmbin` dispatcher.
+// `--sync` gives every installed command a link (in BAMBAO_NPM_GLOBAL_BIN) to the `npmbin` dispatcher.
 import { spawn } from "node:child_process";
 import { lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const prefix = process.env.npm_config_prefix;
-const tools = process.env.PROMETHEUS_TOOLS_BIN;
-const shimDir = process.env.PROMETHEUS_NPM_GLOBAL_BIN;
+const tools = process.env.BAMBAO_TOOLS_BIN;
+const shimDir = process.env.BAMBAO_NPM_GLOBAL_BIN;
 if (!prefix || !tools || !shimDir) {
-	process.stderr.write("npmbin: npm_config_prefix, PROMETHEUS_TOOLS_BIN or PROMETHEUS_NPM_GLOBAL_BIN is not set\n");
+	process.stderr.write("npmbin: npm_config_prefix, BAMBAO_TOOLS_BIN or BAMBAO_NPM_GLOBAL_BIN is not set\n");
 	process.exit(1);
 }
 

@@ -320,7 +320,7 @@ describe("BambaoHost RPC (characterization)", () => {
 		expect((await host.call("settings.get", {})).retryEnabled).toBe(true);
 		expect((await host.call("settings.set", { retryEnabled: false })).retryEnabled).toBe(false);
 		expect((await host.call("settings.get", {})).retryEnabled).toBe(false);
-		// The app's own retry extension is off until asked for, and lives in Prometheus' config.
+		// The app's own retry extension is off until asked for, and lives in Bambao's config.
 		expect((await host.call("settings.get", {})).retryExtension).toBe(false);
 		expect((await host.call("settings.set", { retryExtension: true })).retryExtension).toBe(true);
 		expect((await host.call("settings.get", {})).retryExtension).toBe(true);

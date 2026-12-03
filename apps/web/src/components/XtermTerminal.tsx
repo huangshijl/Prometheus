@@ -83,7 +83,7 @@ interface CustomKey {
 	spec: string;
 }
 
-const KEY_STORE = "prometheus.terminal.customKeys";
+const KEY_STORE = "bambao.terminal.customKeys";
 
 function loadCustomKeys(): CustomKey[] {
 	try {

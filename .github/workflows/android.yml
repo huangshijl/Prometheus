@@ -57,8 +57,8 @@ jobs:
 
       - name: Build web UI and the Android server bundle
         run: |
-          pnpm --filter @prometheus/web build
-          pnpm --filter @prometheus/desktop bundle-server:android
+          pnpm --filter @bambao/web build
+          pnpm --filter @bambao/desktop bundle-server:android
 
       - name: Generate the Android project
         working-directory: apps/desktop
@@ -83,7 +83,7 @@ jobs:
       - name: Add Node, npm, git and the server to the project
         env:
           TERMUX_CACHE: ${{ github.workspace }}/.termux-cache
-        run: pnpm --filter @prometheus/desktop android-runtime
+        run: pnpm --filter @bambao/desktop android-runtime
 
       - name: Build APK
         working-directory: apps/desktop
@@ -96,15 +96,15 @@ jobs:
           [ -n "$apk" ] || { echo "no unsigned APK produced" >&2; exit 1; }
           ks="$RUNNER_TEMP/test.p12"
           pass=$(openssl rand -hex 16)
-          keytool -genkeypair -storetype PKCS12 -keystore "$ks" -storepass "$pass" -alias prometheus \
-            -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Prometheus Test"
+          keytool -genkeypair -storetype PKCS12 -keystore "$ks" -storepass "$pass" -alias bambao \
+            -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Bambao Test"
           bt="$ANDROID_HOME/build-tools/36.0.0"
           "$bt/zipalign" -f -p 4 "$apk" aligned.apk
-          "$bt/apksigner" sign --ks "$ks" --ks-type PKCS12 --ks-pass "pass:$pass" --ks-key-alias prometheus \
-            --out Prometheus-android-arm64-test.apk aligned.apk
+          "$bt/apksigner" sign --ks "$ks" --ks-type PKCS12 --ks-pass "pass:$pass" --ks-key-alias bambao \
+            --out Bambao-android-arm64-test.apk aligned.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: prometheus-android-apk
-          path: Prometheus-android-arm64-test.apk
+          name: bambao-android-apk
+          path: Bambao-android-arm64-test.apk
           retention-days: 14

@@ -18,8 +18,8 @@ export function normalizeDir(path: string): string {
 }
 
 /**
- * Canonical form of a directory: symlinks are resolved when the path exists, so `/sdcard/Prometheus` and
- * `/storage/emulated/0/Prometheus` (or a symlinked home) are one workspace instead of two.
+ * Canonical form of a directory: symlinks are resolved when the path exists, so `/sdcard/Bambao` and
+ * `/storage/emulated/0/Bambao` (or a symlinked home) are one workspace instead of two.
  */
 export function canonicalDir(path: string): string {
 	const normalized = normalizeDir(path);

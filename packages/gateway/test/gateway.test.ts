@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GatewayConfig } from "@prometheus/protocol";
+import type { GatewayConfig } from "@bambao/protocol";
 import { embed, escapePiValue, IMAGE_RESIZE, maskSecret, mergeGatewayUpdate, normalizeProviderBaseUrl, redactGateway, requiresAdaptiveThinking, toProviderConfig, transcribe, validateGateway } from "../src/index.ts";
 
 const SECRET = ["sk", "test", "1234567890"].join("-");
