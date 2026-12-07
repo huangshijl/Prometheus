@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { createJsonStore, type JsonStore } from "@bambao/plugin-sdk";
-import { AppError, type WorkspaceInfo, type WorktreeOverride } from "@bambao/protocol";
+import { AppError, type ThinkingLevel, type WorkspaceInfo, type WorktreeOverride } from "@bambao/protocol";
 
 interface WorkspaceFile {
 	workspaces: WorkspaceInfo[];
@@ -118,6 +118,25 @@ export class WorkspaceStore {
 				next.workspaces.push({ id, path: dir, name: basename(dir) || dir, createdAt: e.modified, lastUsedAt: e.modified });
 			}
 		});
+	}
+
+	/**
+	 * Sets (null clears) the thinking level this project's new chats start in for `model` (`provider/id`).
+	 * Absent for a model means: the global per-model level, then the configured default, then the model's own.
+	 */
+	async setThinking(id: string, model: string, level: ThinkingLevel | null): Promise<WorkspaceInfo> {
+		let result: WorkspaceInfo | undefined;
+		await this.write((d) => {
+			result = d.workspaces.find((w) => w.id === id);
+			if (!result) return;
+			const map = { ...(result.thinkingByModel ?? {}) };
+			if (level) map[model] = level;
+			else delete map[model];
+			if (Object.keys(map).length) result.thinkingByModel = map;
+			else delete result.thinkingByModel;
+		});
+		if (!result) throw new AppError("workspaceNotFound", { id });
+		return result;
 	}
 
 	async setWorktree(id: string, mode: WorktreeOverride): Promise<WorkspaceInfo> {

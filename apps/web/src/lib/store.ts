@@ -1371,7 +1371,8 @@ export async function materializeWorkspace(): Promise<boolean> {
 	try {
 		await createIn(path, null, await takePrepared(path));
 		const ready = get().session;
-		if (ready && thinking && thinking !== ready.thinkingLevel && ready.availableThinkingLevels.includes(thinking)) await setThinking(thinking);
+		const wanted = thinking ?? startingThinking(ready?.model, path);
+		if (ready && wanted && wanted !== ready.thinkingLevel && ready.availableThinkingLevels.includes(wanted)) await setThinking(wanted);
 	} finally {
 		set({ pendingWorkspace: null });
 	}
@@ -1392,7 +1393,9 @@ async function createIn(path: string, prev: State["session"], made?: SessionSnap
 	if (permission !== created.permissionMode) await setPermissionMode(permission);
 	if (draftWasPi && model && (created.model?.provider !== model.provider || created.model.id !== model.id)) await setModel(model);
 	const ready = get().session;
-	if (thinking && ready && thinking !== ready.thinkingLevel && ready.availableThinkingLevels.includes(thinking)) await setThinking(thinking);
+	// An explicit choice on the blank page wins; otherwise the model's remembered level (project, then global).
+	const wanted = thinking ?? startingThinking(ready?.model ?? model, path);
+	if (wanted && ready && wanted !== ready.thinkingLevel && ready.availableThinkingLevels.includes(wanted)) await setThinking(wanted);
 }
 
 /** New-chat page with `workspace` already chosen; keeps the current model and thinking level like the picker does. */
@@ -1786,7 +1789,47 @@ export async function setModel(model: ModelRef): Promise<void> {
 
 export async function setThinking(level: ThinkingLevel): Promise<void> {
 	const session = get().session;
-	if (session) await call((c) => c.rpc("thinking.set", { sessionId: session.id, level }));
+	if (!session) {
+		// No chat yet: remember it for the one that will be made from this page.
+		set({ draftThinking: level });
+		return;
+	}
+	await call((c) => c.rpc("thinking.set", { sessionId: session.id, level }));
+}
+
+/** The workspace the open chat (or the blank page) belongs to, for per-project settings. */
+function currentWorkspace(s: State): WorkspaceInfo | undefined {
+	const id = s.session?.workspaceId;
+	if (id) return s.workspaces.find((w) => w.id === id);
+	const path = s.draftWorkspace ?? s.pendingWorkspace;
+	return path ? s.workspaces.find((w) => samePath(w.path, path)) : undefined;
+}
+
+/** The level a new chat in `workspacePath` should start at for `model`: project entry, global entry, then the setting. */
+export function startingThinking(model: ModelRef | null | undefined, workspacePath?: string, s: State = get()): ThinkingLevel | undefined {
+	if (!model) return undefined;
+	const key = `${model.provider}/${model.id}`;
+	const ws = workspacePath ? s.workspaces.find((w) => samePath(w.path, workspacePath)) : undefined;
+	return ws?.thinkingByModel?.[key] ?? s.hostSettings?.thinkingByModel?.[key] ?? (s.hostSettings?.defaultThinking || undefined);
+}
+
+/**
+ * Makes `level` the starting thinking level for this model in `scope`: everywhere (`global`), in this project
+ * only (`workspace`), or nowhere (`default`, i.e. back to the plain setting). Scopes are exclusive, since the
+ * project entry would otherwise hide the global one and the UI would look unchanged.
+ */
+export async function rememberThinking(level: ThinkingLevel, scope: "global" | "workspace" | "default"): Promise<void> {
+	const model = get().session?.model ?? get().draftModel;
+	if (!model) return;
+	const key = `${model.provider}/${model.id}`;
+	const map = { ...(get().hostSettings?.thinkingByModel ?? {}) } as Record<string, ThinkingLevel>;
+	delete map[key];
+	if (scope === "global") map[key] = level;
+	const ws = currentWorkspace(get());
+	await updateHostSettings({ thinkingByModel: map });
+	if (!ws) return;
+	await call((c) => c.rpc("workspace.setThinking", { id: ws.id, model: key, level: scope === "workspace" ? level : null }));
+	void refreshWorkspaces();
 }
 
 export async function setPermissionMode(mode: PermissionMode): Promise<void> {

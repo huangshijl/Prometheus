@@ -1,4 +1,4 @@
-import { DEFAULT_RETRY_INTERVAL_MS, DEFAULT_RETRY_JITTER_PERCENT, MAX_COMPACT_PERCENT, MAX_RETRY_INTERVAL_MS, MAX_RETRY_JITTER_PERCENT, MIN_COMPACT_PERCENT, MIN_RETRY_INTERVAL_MS, MIN_RETRY_JITTER_PERCENT } from "@bambao/protocol";
+import { DEFAULT_RETRY_INTERVAL_MS, DEFAULT_RETRY_JITTER_PERCENT, MAX_COMPACT_PERCENT, MAX_RETRY_INTERVAL_MS, MAX_RETRY_JITTER_PERCENT, MIN_COMPACT_PERCENT, MIN_RETRY_INTERVAL_MS, MIN_RETRY_JITTER_PERCENT, THINKING_LEVELS, type ThinkingLevel } from "@bambao/protocol";
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { resolveDataDir } from "./legacy-migration.ts";
 import { join } from "node:path";
@@ -37,6 +37,8 @@ export interface BambaoConfig {
 	defaultPermission: string;
 	/** Thinking level new chats start in; empty means whatever the model defaults to. */
 	defaultThinking: string;
+	/** Per-model thinking level for new chats, keyed `provider/id`. A project's own entry beats this one. */
+	thinkingByModel: Record<string, ThinkingLevel>;
 	/** Default turn budget of a /goal; 0 means the built-in 30. */
 	goalTurns: number;
 	/** Context fill, in percent, at which a long conversation is auto-compacted; 0 means the built-in default. */
@@ -61,6 +63,18 @@ export interface BambaoConfig {
 	centerGatewayHidden: boolean;
 }
 
+/** Keeps only `provider/id` keys whose level this build knows; anything else in a hand-edited file is ignored. */
+export function thinkingMap(raw: unknown): Record<string, ThinkingLevel> {
+	const out: Record<string, ThinkingLevel> = {};
+	if (!raw || typeof raw !== "object") return out;
+	for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+		if (!/^[^/\s]+\/[^/\s]+$/.test(key)) continue;
+		if (typeof value !== "string" || !THINKING_LEVELS.includes(value as ThinkingLevel)) continue;
+		out[key] = value as ThinkingLevel;
+	}
+	return out;
+}
+
 function normalizeNetwork(raw: Partial<NetworkConfig> | undefined): NetworkConfig {
 	const port = typeof raw?.port === "number" && Number.isInteger(raw.port) && raw.port >= 1024 && raw.port <= 65535 ? raw.port : DEFAULT_LAN_PORT;
 	return {
@@ -76,7 +90,7 @@ export function defaultDataDir(): string {
 	return resolveDataDir().dataDir;
 }
 
-const EMPTY: BambaoConfig = { gateways: [], agents: [], plugins: [], disabledPlugins: [], pluginSettings: {}, network: normalizeNetwork(undefined), workspaceRoot: "", defaultAgent: "", defaultPermission: "", defaultThinking: "", goalTurns: 0, compactPercent: 0, retryExtension: false, retryIntervalMs: DEFAULT_RETRY_INTERVAL_MS, retryJitterPercent: DEFAULT_RETRY_JITTER_PERCENT, worktreeMode: "", worktreeDefault: true, worktreeStrategy: "", worktreeAutoPull: false, recycleDays: 0, centerGatewayHidden: false };
+const EMPTY: BambaoConfig = { gateways: [], agents: [], plugins: [], disabledPlugins: [], pluginSettings: {}, network: normalizeNetwork(undefined), workspaceRoot: "", defaultAgent: "", defaultPermission: "", defaultThinking: "", goalTurns: 0, compactPercent: 0, retryExtension: false, retryIntervalMs: DEFAULT_RETRY_INTERVAL_MS, retryJitterPercent: DEFAULT_RETRY_JITTER_PERCENT, worktreeMode: "", worktreeDefault: true, worktreeStrategy: "", worktreeAutoPull: false, recycleDays: 0, centerGatewayHidden: false, thinkingByModel: {} };
 
 /** A retry pacing value, clamped into its allowed range; anything unreadable falls back to the default. */
 function paceMs(raw: unknown): number {
@@ -116,6 +130,7 @@ export class ConfigStore {
 				defaultAgent: typeof raw.defaultAgent === "string" ? raw.defaultAgent : "",
 				defaultPermission: typeof raw.defaultPermission === "string" ? raw.defaultPermission : "",
 				defaultThinking: typeof raw.defaultThinking === "string" ? raw.defaultThinking : "",
+				thinkingByModel: thinkingMap(raw.thinkingByModel),
 				worktreeMode: typeof raw.worktreeMode === "string" ? raw.worktreeMode : "",
 				worktreeDefault: raw.worktreeDefault !== false,
 				worktreeStrategy: typeof raw.worktreeStrategy === "string" ? raw.worktreeStrategy : "",
@@ -224,6 +239,12 @@ export class ConfigStore {
 	}
 
 	/** Empty string (or "default") goes back to asking first. */
+	/** Replaces the per-model levels (see `session.create`: a project's own entry wins over this one). */
+	async setThinkingByModel(map: Record<string, ThinkingLevel>): Promise<void> {
+		this.config.thinkingByModel = thinkingMap(map);
+		await this.persist();
+	}
+
 	async setDefaultPermission(mode: string): Promise<void> {
 		const next = mode.trim();
 		this.config.defaultPermission = next === "default" ? "" : next;

@@ -576,6 +576,11 @@ export interface WorkspaceInfo {
 	lastUsedAt: string;
 	/** Per-project override of the worktree setting; absent means inherit. */
 	worktree?: WorktreeOverride;
+	/**
+	 * Thinking level to start new chats in this project with, per model (`provider/id`). Set from the model
+	 * menu's "this project" switch; a model with no entry here uses the global one, then the model's own default.
+	 */
+	thinkingByModel?: Record<string, ThinkingLevel>;
 	/** Additional folders the agent may also work in; `path` stays the primary one. */
 	extraPaths?: string[];
 }
@@ -620,6 +625,8 @@ export interface HostSettings {
 	defaultPermission?: PermissionMode;
 	/** Thinking level new chats start in; empty means the model's own default. Older servers omit it. */
 	defaultThinking?: ThinkingLevel | "";
+	/** Per-model thinking level for new chats anywhere (key `provider/id`); beats the default, loses to a project's. */
+	thinkingByModel?: Record<string, ThinkingLevel>;
 	/** Turns a /goal may run when the user gives no limit; 30 when unset. Older servers omit it. */
 	goalTurns?: number;
 	/** Context fill, in percent, at which a long conversation is compacted; unset means the built-in 80. Older servers omit it. */
@@ -1918,6 +1925,8 @@ export interface RpcMethods {
 	"workspace.remove": { params: { id: string }; result: null };
 	/** Sets the project's worktree override. */
 	"workspace.setWorktree": { params: { id: string; mode: WorktreeOverride }; result: WorkspaceInfo };
+	/** Starting thinking level of a model in one project; `level: null` clears it. */
+	"workspace.setThinking": { params: { id: string; model: string; level: ThinkingLevel | null }; result: WorkspaceInfo };
 	"worktree.status": { params: { sessionId: string }; result: WorktreeStatus };
 	/** Folds the base branch into the chat's checkout; conflicts stay there. */
 	"worktree.sync": { params: { sessionId: string }; result: WorktreeStatus };
